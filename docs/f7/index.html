@@ -1436,7 +1436,7 @@ function seedRoutines(){
 /* ---------- storage: this device + your private Claude storage ---------- */
 const LS = window.LIFT_LS || 'liftbook.v1';
 /* ---------- iPhone app: extras that only switch on inside the Train app (Capacitor) ---------- */
-const BUILD0 = '1796200491095', BUILD = BUILD0.startsWith('__') ? 'dev' : BUILD0;
+const BUILD0 = '1796200635863', BUILD = BUILD0.startsWith('__') ? 'dev' : BUILD0;
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const NP = n => NATIVE ? ((window.Capacitor.Plugins || {})[n] || null) : null;
 const DATA_FILE = 'train-data.json'; // Files › On My iPhone › Train, read back by the app shell at launch
@@ -2304,15 +2304,15 @@ function tickRest(){
 let AC = null;
 function unlockAudio(){ if (sndNat()) return; try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); sndLoad(); } if (AC.state === 'suspended') AC.resume(); } catch(e) {} }
 function beep(){
-  snd('rest_' + restSnd());
+  if (restBgPlayed) restBgPlayed = false; else if (document.visibilityState !== 'hidden') snd('rest_' + restSnd());
   try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch(e) {}
   haptic('done');
 }
 let wl = null;
 async function wake(on){ if (on && !S.settings.awake) return; const K = NP('KeepAwake'); if (K) { (on ? K.keepAwake() : K.allowSleep()).catch(() => {}); return; } try { if (on && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } else if (!on && wl) { await wl.release(); wl = null; } } catch(e) {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { restUnnotify(); tickNow(); tickRest(); if (UI.wk && UI.wk.mode === 'live') wake(true); }
-  else { saveLocalNow(); restNotify(); }
+  if (document.visibilityState === 'visible') { restDisarm(); restUnnotify(); tickNow(); tickRest(); restBgPlayed = false; if (UI.wk && UI.wk.mode === 'live') wake(true); }
+  else { saveLocalNow(); restArm(); restNotify(); }
 });
 window.addEventListener('pagehide', () => saveLocalNow());
 // lift popups above the on-screen keyboard (Safari leaves fixed elements under it)
@@ -3639,7 +3639,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden || !HF
 
 /* ---------- sounds: one family of bright mallet cues, mastered loud. In the iPhone app they play natively, so music dips under them ---------- */
 const SNDS = ['rest_chime', 'rest_bell', 'rest_pulse', 'hf_ready', 'hf_start', 'hf_rep', 'hf_target', 'hf_beat', 'hf_logged', 'hf_lost'];
-const SND_REST = [['chime', 'Chime'], ['bell', 'Bell'], ['pulse', 'Beeps']];
+const SND_REST = [['chime', 'Chime'], ['bell', 'Bell'], ['pulse', 'Soft']];
 // cues that matter get the music turned down for a moment; rep ticks just play over it
 const SND_DUCK = n => /^rest_/.test(n) || n === 'hf_start' || n === 'hf_logged' || n === 'hf_lost';
 const sndNat = () => NATIVE && (window.LIFT_NATIVE_V || 0) >= 3 ? NP('TrainNative') : null;
@@ -3669,15 +3669,32 @@ async function sndInstall(){
     const r = await fetch(sndBase() + 'rest_' + c + '.wav'); if (!r.ok) return;
     const u = new Uint8Array(await r.arrayBuffer()); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
     await F.writeFile({path: 'Sounds/rest-' + c + '.wav', data: btoa(bin), directory: 'LIBRARY', recursive: true});
+    try { const q = await fetch(sndBase() + 'silence.wav'); if (q.ok) { const v = new Uint8Array(await q.arrayBuffer()); let b2 = ''; for (let i = 0; i < v.length; i += 0x8000) b2 += String.fromCharCode.apply(null, v.subarray(i, i + 0x8000)); await F.writeFile({path: 'Sounds/silence.wav', data: btoa(b2), directory: 'LIBRARY', recursive: true}); } } catch(e) {}
     sndInst = c; localStorage.setItem(key, c + BUILD);
   } catch(e) {}
 }
-const restNoteSound = () => sndInst === restSnd() ? 'rest-' + sndInst + '.wav' : 'rest.wav';
+const restNoteSound = () => restArmed ? 'silence.wav' : sndInst === restSnd() ? 'rest-' + sndInst + '.wav' : 'rest.wav';
 Object.assign(A, {
   setRestSnd: t => { S.settings.restSnd = t.dataset.k; touch('settings'); renderPage(); unlockAudio(); snd('rest_' + restSnd()); sndInstall(); },
 });
 HAP.setRestSnd = 'select';
 setTimeout(sndInstall, 6000);
+
+// Out of the app or locked: the app itself plays the rest-over sound on time (a notification's sound is silenced by the
+// ringer switch). Armed when you leave, disarmed when you come back; if it already played, the catch-up sound is skipped.
+const sndBg = () => NATIVE && (window.LIFT_NATIVE_V || 0) >= 4 ? NP('TrainNative') : null;
+let restArmed = 0, restBgPlayed = false;
+function restArm(){
+  const T = sndBg(), R = UI.rest; restArmed = 0;
+  if (!T || !R || !S.settings.sound || R.end <= Date.now() + 1500) return false;
+  restArmed = R.end; T.armRest({name: 'rest_' + restSnd(), at: R.end}).then(r => { if (!r || !r.armed) restArmed = 0; }).catch(() => { restArmed = 0; });
+  return true;
+}
+function restDisarm(){
+  const T = sndBg(); if (!T || !restArmed) return;
+  if (Date.now() >= restArmed - 300) restBgPlayed = true;   // it rang while you were away: don't ring again now
+  restArmed = 0; T.disarmRest().catch(() => {});
+}
 
 /* ---------- leave off where you were: the screen you had open survives the app being dropped, reloaded or updated ---------- */
 const UIK = LS + '.ui';
