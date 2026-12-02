@@ -986,15 +986,16 @@ input,textarea,[contenteditable]{-webkit-user-select:text!important;user-select:
 
 /* small rest bar ("thin line"): the app's own background, the time in white, and a thin line along the bottom that shrinks as rest runs out */
 .restbar:not(.full){background:var(--bg);color:var(--fg);padding-left:max(16px, env(safe-area-inset-right, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
-.restbar:not(.full) .rb-row{height:58px;gap:12px}
+.restbar:not(.full){padding-bottom:12px}
+.restbar:not(.full) .rb-row{height:38px;gap:12px}
 .restbar:not(.full) .rb-track{inset:auto 0 0 0;height:3px;background:transparent}
 .restbar:not(.full) .rest-fill{background:var(--fg);border-radius:0 2px 2px 0}
-.restbar:not(.full) .rb-min{width:34px;height:34px;margin:0;border-radius:50%;background:var(--surface-2);color:var(--fg)}
+.restbar:not(.full) .rb-min{width:32px;height:32px;margin:0;border-radius:50%;background:var(--surface-2);color:var(--fg)}
 .restbar:not(.full) .rb-min .ic{width:20px;height:20px}
 .restbar:not(.full) .rb-t{gap:8px;align-items:baseline}
-.restbar:not(.full) .rb-t b{font:700 30px/1 var(--f-num);letter-spacing:-.02em;color:var(--fg)}
+.restbar:not(.full) .rb-t b{font:700 28px/1 var(--f-num);letter-spacing:-.02em;color:var(--fg)}
 .restbar:not(.full) .rb-t span{font-size:15px;font-weight:500;letter-spacing:0;opacity:1;color:var(--muted)}
-.restbar:not(.full) .rb-b{height:34px;padding:0 14px;border-radius:999px;background:var(--surface-2);color:var(--fg);font-size:15px;font-weight:600}
+.restbar:not(.full) .rb-b{height:32px;padding:0 14px;border-radius:999px;background:var(--surface-2);color:var(--fg);font-size:15px;font-weight:600}
 .restbar:not(.full) .rb-b:active,.restbar:not(.full) .rb-min:active{opacity:.55}
 
 /* today stands out: a ring around the day; on a workout day the filled dot gets a ring around it */
@@ -1435,7 +1436,7 @@ function seedRoutines(){
 /* ---------- storage: this device + your private Claude storage ---------- */
 const LS = window.LIFT_LS || 'liftbook.v1';
 /* ---------- iPhone app: extras that only switch on inside the Train app (Capacitor) ---------- */
-const BUILD0 = '1796102385897', BUILD = BUILD0.startsWith('__') ? 'dev' : BUILD0;
+const BUILD0 = '1796191488693', BUILD = BUILD0.startsWith('__') ? 'dev' : BUILD0;
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const NP = n => NATIVE ? ((window.Capacitor.Plugins || {})[n] || null) : null;
 const DATA_FILE = 'train-data.json'; // Files › On My iPhone › Train, read back by the app shell at launch
@@ -2258,7 +2259,7 @@ function updateRestBar(){
   // rest covers the top row (name, delete, Finish); the workout clock and set count stay visible
   if (HF.on) UI.restSmall = false;
   bar.classList.toggle('full', !UI.restSmall);
-  if (!bar.hidden && UI.restSmall) { const sb = $('#wk .subnavbar'), nb = $('#wk .navbar'), w = $('#wk').getBoundingClientRect().top; const b = sb ? sb.getBoundingClientRect().top : (nb ? nb.getBoundingClientRect().bottom : 60); bar.style.top = '0px'; bar.style.height = Math.max(48, b - w) + 'px'; }
+  if (!bar.hidden && UI.restSmall) { const sb = $('#wk .subnavbar'), nb = $('#wk .navbar'), w = $('#wk').getBoundingClientRect().top; const b = sb ? sb.getBoundingClientRect().top : (nb ? nb.getBoundingClientRect().bottom : 60); bar.style.top = '0px'; bar.style.height = Math.max(48, b - w) + 6 + 'px'; }
   if (!bar.hidden) { const nx = $('#rb-next'); if (nx) nx.textContent = restNextTxt(); }
   hfRestBar();
   tickRest();
