@@ -1303,14 +1303,14 @@ Belt Squat (Machine)|quads|plate
 Leg Press (Machine)|quads|plate
 Single Leg Press (Machine)|quads|plate
 Leg Press Horizontal (Machine)|quads|machine
-Leg Extension (Machine)|quads|machine
+Leg Extension (Machine)|quads|plate1
 Bulgarian Split Squat (Dumbbell)|quads|dumbbell
 Goblet Squat|quads|dumbbell
 Walking Lunge (Dumbbell)|quads|dumbbell
 Romanian Deadlift (Barbell)|hamstrings|barbell
 Romanian Deadlift (Dumbbell)|hamstrings|dumbbell
 Good Morning (Barbell)|hamstrings|barbell
-Seated Leg Curl (Machine)|hamstrings|machine
+Seated Leg Curl (Machine)|hamstrings|plate1
 Lying Leg Curl (Machine)|hamstrings|machine
 Glute Ham Raise|hamstrings|bodyweight|bw
 Nordic Hamstring Curl|hamstrings|bodyweight|bw
@@ -1339,8 +1339,8 @@ const LIB = {};
 // Barlow's word space is narrow and its "(" hugs it, so names get a thin extra space before brackets
 LIB_SRC.split('\n').forEach(l => { const [name, muscle, equip, kind='w'] = l.split('|'); LIB[slug(name)] = {id:slug(name), name, muscle, equip, kind}; });
 const MUSCLES = ['chest','back','shoulders','biceps','triceps','forearms','traps','quads','hamstrings','glutes','calves','abs','full body','cardio','other'];
-const EQUIP = {barbell:'Barbell', dumbbell:'Dumbbell', machine:'Machine (pin stack)', plate:'Plate-loaded machine', cable:'Cable (pin stack)', platecable:'Plate-loaded cable', smith:'Smith machine', bodyweight:'Bodyweight', kettlebell:'Kettlebell', band:'Band', other:'Other'};
-const EQSHORT = {barbell:'barbell', dumbbell:'dumbbell', machine:'machine', plate:'plate-loaded', cable:'cable', platecable:'plate-loaded cable', smith:'smith', bodyweight:'bodyweight', kettlebell:'kettlebell', band:'band', other:'other'};
+const EQUIP = {barbell:'Barbell', dumbbell:'Dumbbell', machine:'Machine (pin stack)', plate:'Plate-loaded machine', plate1:'Plate-loaded machine (one side)', cable:'Cable (pin stack)', platecable:'Plate-loaded cable', smith:'Smith machine', bodyweight:'Bodyweight', kettlebell:'Kettlebell', band:'Band', other:'Other'};
+const EQSHORT = {barbell:'barbell', dumbbell:'dumbbell', machine:'machine', plate:'plate-loaded', plate1:'plate-loaded', cable:'cable', platecable:'plate-loaded cable', smith:'smith', bodyweight:'bodyweight', kettlebell:'kettlebell', band:'band', other:'other'};
 const KINDS = {w:'Weight & reps', bw:'Bodyweight reps', wbw:'Weighted bodyweight', dur:'Duration'};
 const ALL_PLATES = {lb:[55,45,35,25,15,10,5,2.5,1.25], kg:[25,20,15,10,5,2.5,2,1.25,1,0.5]};
 
@@ -1383,6 +1383,7 @@ function loadCfg(eid){
   if (getEx(eid).kind === 'wbw') return {type:'one', base:0, ratio:1, logAs:'loaded', belt:true};
   const eq = getEx(eid).equip;
   if (eq === 'barbell') return {type:'bar', base:barKg(), ratio:1, logAs:'loaded'};
+  if (eq === 'plate1') return {type:'one', base:0, ratio:1, logAs:'loaded'};
   if (eq === 'plate') return {type:st.pmach.type, base:st.pmach.base || 0, ratio:1, logAs:'loaded'};
   if (eq === 'platecable' || (eq === 'cable' && st.cable.plate)) return {type:st.pmach.type || 'two', base:st.cable.base || 0, ratio:st.cable.ratio || 1, logAs:st.cable.logAs || 'loaded'};
   return {type:'none', base:0, ratio:1, logAs:'loaded'};
@@ -1471,7 +1472,7 @@ function seedRoutines(){
 /* ---------- storage: this device + your private Claude storage ---------- */
 const LS = window.LIFT_LS || 'liftbook.v1';
 /* ---------- iPhone app: extras that only switch on inside the Train app (Capacitor) ---------- */
-const BUILD0 = '1796798085959', BUILD = BUILD0.startsWith('__') ? 'dev' : BUILD0;
+const BUILD0 = '1796966532715', BUILD = BUILD0.startsWith('__') ? 'dev' : BUILD0;
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const NP = n => NATIVE ? ((window.Capacitor.Plugins || {})[n] || null) : null;
 const DATA_FILE = 'train-data.json'; // Files › On My iPhone › Train, read back by the app shell at launch
